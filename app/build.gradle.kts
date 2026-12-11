@@ -231,10 +231,10 @@ dependencies {
         implementation("com.google.guava:guava:33.8.0-jre") {
             because("CVE-2020-8908, CVE-2023-2976")
         }
-        implementation("com.google.protobuf:protobuf-java:4.36.2") {
+        implementation("com.google.protobuf:protobuf-java:4.37.0") {
             because("CVE-2024-7254")
         }
-        implementation("com.google.protobuf:protobuf-kotlin:4.36.2") {
+        implementation("com.google.protobuf:protobuf-kotlin:4.37.0") {
             because("CVE-2024-7254")
         }
     }
