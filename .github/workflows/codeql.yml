@@ -31,7 +31,7 @@ jobs:
           build-mode: manual
       - name: Build project
         run: |
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon -x test
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
         with:
