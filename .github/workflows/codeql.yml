@@ -3,7 +3,6 @@ on:
   push:
     branches: [ main ]
   pull_request:
-    # The branches below must be a subset of the branches above
     branches: [ main ]
   schedule:
     - cron: '0 0 * * *'
@@ -27,9 +26,8 @@ jobs:
         uses: github/codeql-action/init@v3
         with:
           languages: java
-          # Use manual mode for Java/Kotlin to allow custom build
           build-mode: manual
-          config: .github/codeql/config.yml
+          config-file: .github/codeql/codeql-config.yml
       - name: Build project
         run: |
           ./gradlew assembleDebug --no-daemon -x test
