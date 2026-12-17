@@ -165,4 +165,4 @@ For a detailed security audit of every component, see **[SECURITY.md](./SECURITY
 
 ## 📦 Releases
 
-Every push to `master` auto-builds a new APK through CI, bumps version numbers, and creates a [GitHub Release](https://github.com/turbolego/GuessTheSongYear/releases). Find the latest one and side-load it onto your Android device — the project isn't on the Play Store (it was a weekend side-project and there was no reason to fill in Google's tax registration form).
+Every push to `master` auto-builds a new APK through CI, bumps version numbers, and creates a [GitHub Release](https://github.com/turbolego/GuessTheSongYear/releases). Find the latest one and side-load it onto your Android device — the project isn't on the Play Store (it was a weekend side-project and there was no reason to fill in Google's tax registration form).# dummy
