@@ -15,6 +15,10 @@ updates:
     labels:
       - "dependencies"
       - "gradle"
+    ignore:
+      # CodeQL only supports Kotlin below 2.4.30; keep Kotlin pinned until a supported release lands
+      - dependency-name: "org.jetbrains.kotlin.android"
+        versions: [">= 2.5.0"]
     commit-message:
       prefix: "chore"
       prefix-development: "chore"
