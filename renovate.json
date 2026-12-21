@@ -2,5 +2,16 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "CodeQL only supports Kotlin below 2.4.30; keep Kotlin pinned until a supported release lands",
+      "matchPackageNames": [
+        "org.jetbrains.kotlin.android",
+        "org.jetbrains.kotlin:kotlin-gradle-plugin",
+        "kotlin"
+      ],
+      "allowedVersions": "<2.5.0"
+    }
   ]
 }
