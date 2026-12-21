@@ -10,7 +10,7 @@ material = "1.14.0"
 constraintlayout = "2.2.2"
 kotlinxCoroutinesAndroid = "1.11.0"
 kotlinxCoroutinesPlayServices = "1.11.0"
-zxingCore = "3.5.4"
+zxingCore = "3.6.0"
 zxingEmbedded = "4.3.0"
 androidYoutubePlayer = "13.1.0"
 
