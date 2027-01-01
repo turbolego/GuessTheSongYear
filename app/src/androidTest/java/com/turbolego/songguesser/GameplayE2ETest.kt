@@ -1,30 +1,42 @@
 package com.turbolego.songguesser
 
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
+import android.view.View
+import android.widget.TextView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu
+import androidx.test.espresso.NoMatchingViewException
+import androidx.test.espresso.ViewAssertion
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.replaceText
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
-import org.hamcrest.Matchers.containsString
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isEnabled
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * End-to-end gameplay coverage. These tests intentionally interact with the
- * rendered activity instead of calling fragment methods, so countdown, input,
- * reveal, multiplayer navigation, and Arcade turn state are tested together.
+ * End-to-end gameplay coverage. These tests interact with the rendered activity
+ * instead of calling fragment methods, so countdown, input, reveal, multiplayer
+ * navigation, and Arcade turn state are tested together.
+ *
+ * Deterministic video selection: debug builds honour the
+ * [VideoPlayerFragment.EXTRA_FORCE_VIDEO_ID] intent extra, so scoring/hint
+ * assertions do not depend on the random song queue.
  */
 @RunWith(AndroidJUnit4::class)
 class GameplayE2ETest {
@@ -58,7 +70,7 @@ class GameplayE2ETest {
             onView(withId(R.id.buttonGuess)).perform(click())
 
             onView(withId(R.id.textViewFeedback)).check(matches(isDisplayed()))
-            onView(withId(R.id.buttonNextVideo)).check(matches(isDisplayed()))
+            onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).check(matches(isDisplayed()))
         }
     }
 
@@ -81,14 +93,99 @@ class GameplayE2ETest {
             onView(withId(R.id.buttonGuess)).perform(click())
             onView(withId(R.id.buttonNextVideo)).check(matches(isDisplayed()))
 
-            onView(withId(R.id.buttonNextVideo)).perform(click())
+            onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).perform(click())
             waitForCountdown()
             onView(withId(R.id.textViewArcadeTurn)).check(matches(withText(containsString("B"))))
         }
     }
 
-    private fun waitForCountdown() {
-        // The production game uses a deliberate three-second music countdown.
-        SystemClock.sleep(3_600L)
+    @Test
+    fun wrongGuess_revealsAnswerHintAndKeepsScore() {
+        val entry = sampleEntry()
+        // A year at the opposite end of the range is far enough to score 0.
+        val wrongYear = if (entry.year < 1990) 2025 else 1960
+
+        ActivityScenario.launch<MainActivity>(forcedIntent(entry)).use {
+            val expectedScore = readText(R.id.textViewScore)
+            waitForCountdown()
+
+            onView(withId(R.id.textViewScore)).check(matches(withText(expectedScore)))
+
+            onView(withId(R.id.editTextGuess)).perform(replaceText(wrongYear.toString()))
+            closeSoftKeyboard()
+            onView(withId(R.id.buttonGuess)).perform(click())
+
+            onView(withId(R.id.textViewFeedback)).check(matches(isDisplayed()))
+            onView(withId(R.id.textViewFeedback)).check(matches(withText(containsString(entry.year.toString()))))
+            onView(withId(R.id.textViewHint)).check(matches(isDisplayed()))
+            onView(withId(R.id.textViewHint)).check(matches(withText(containsString(((entry.year / 10) * 10).toString()))))
+            // a wrong guess must not move the score
+            onView(withId(R.id.textViewScore)).check(matches(withText(expectedScore)))
+
+            // next round keeps the score and clears the board
+            onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).perform(click())
+            waitForCountdown()
+            onView(withId(R.id.textViewScore)).check(matches(withText(expectedScore)))
+            onView(withId(R.id.textViewFeedback)).check(matches(not(isDisplayed())))
+        }
+    }
+
+    @Test
+    fun correctGuess_increasesScoreAndRevealsAnswer() {
+        val entry = sampleEntry()
+
+        ActivityScenario.launch<MainActivity>(forcedIntent(entry)).use {
+            val expectedScore = readText(R.id.textViewScore)
+            waitForCountdown()
+
+            onView(withId(R.id.textViewScore)).check(matches(withText(expectedScore)))
+
+            onView(withId(R.id.editTextGuess)).perform(replaceText(entry.year.toString()))
+            closeSoftKeyboard()
+            onView(withId(R.id.buttonGuess)).perform(click())
+
+            onView(withId(R.id.textViewFeedback)).check(matches(isDisplayed()))
+            onView(withId(R.id.textViewHint)).check(matches(withText(containsString(((entry.year / 10) * 10).toString()))))
+
+            val scoreText = readText(R.id.textViewScore)
+            val value = Regex("\\d+").find(scoreText)!!.value.toInt()
+            assertTrue("score should increase after a correct guess, was $scoreText", value > 0)
+        }
+    }
+
+    private fun forcedIntent(entry: VideoProvider.VideoEntry): Intent =
+        Intent(appContext, MainActivity::class.java)
+            .putExtra(VideoPlayerFragment.EXTRA_FORCE_VIDEO_ID, entry.id)
+
+    private fun sampleEntry(): VideoProvider.VideoEntry {
+        VideoProvider.load(appContext)
+        return VideoProvider.getAllEntries().firstOrNull { it.year in 1960..2025 && it.id.isNotBlank() }
+            ?: error("default video list is empty")
+    }
+
+    private fun waitForCountdown(timeoutMs: Long = 10_000) {
+        // Poll instead of a fixed sleep: forced-video loads can delay the start.
+        val end = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < end) {
+            try {
+                onView(withId(R.id.editTextGuess)).check(matches(isEnabled()))
+                return
+            } catch (_: AssertionError) {
+                SystemClock.sleep(100)
+            }
+        }
+        throw AssertionError("guess field did not become enabled in time")
+    }
+
+    /** Reads a view's current text (Espresso assertions can't return values). */
+    private fun readText(id: Int): String {
+        var value = ""
+        onView(withId(id)).check(object : ViewAssertion {
+            override fun check(view: View?, noViewFound: NoMatchingViewException?) {
+                if (noViewFound != null || view == null) return
+                value = (view as? TextView)?.text?.toString().orEmpty()
+            }
+        })
+        return value
     }
 }

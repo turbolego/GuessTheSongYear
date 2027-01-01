@@ -212,6 +212,8 @@ object VideoProvider {
 
     fun getAvailableYears(): List<Int> = allYears
     fun size(): Int = cachedVideos.size
+    fun getAllEntries(): List<VideoEntry> = cachedVideos
+    fun getEntryById(id: String): VideoEntry? = cachedVideos.firstOrNull { it.id == id }
 
     // ── Internal helpers ────────────────────────────────────────────────────
 
