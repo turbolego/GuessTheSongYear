@@ -91,7 +91,7 @@ class GameplayE2ETest {
             onView(withId(R.id.editTextGuess)).perform(replaceText("2000"))
             closeSoftKeyboard()
             onView(withId(R.id.buttonGuess)).perform(click())
-            onView(withId(R.id.buttonNextVideo)).check(matches(isDisplayed()))
+            onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).check(matches(isDisplayed()))
 
             onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).perform(click())
             waitForCountdown()
@@ -153,15 +153,55 @@ class GameplayE2ETest {
         }
     }
 
-    private fun forcedIntent(entry: VideoProvider.VideoEntry): Intent =
+    @Test
+    fun twoCorrectRounds_accumulateScoreAndStreak() {
+        val first = sampleEntry()
+        val second = sampleEntryExcept(first)
+
+        ActivityScenario.launch<MainActivity>(forcedIntent(first, second)).use {
+            waitForCountdown()
+            onView(withId(R.id.textViewStreak)).check(matches(withText("Streak: 0")))
+
+            onView(withId(R.id.editTextGuess)).perform(replaceText(first.year.toString()))
+            closeSoftKeyboard()
+            onView(withId(R.id.buttonGuess)).perform(click())
+
+            onView(withId(R.id.textViewStreak)).check(matches(withText("Streak: 1")))
+            val score1 = numberValue(readText(R.id.textViewScore))
+            assertTrue("first correct guess should score points, was $score1", score1 > 0)
+
+            onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).perform(click())
+            waitForCountdown()
+
+            onView(withId(R.id.editTextGuess)).perform(replaceText(second.year.toString()))
+            closeSoftKeyboard()
+            onView(withId(R.id.buttonGuess)).perform(click())
+
+            onView(withId(R.id.textViewStreak)).check(matches(withText("Streak: 2")))
+            val score2 = numberValue(readText(R.id.textViewScore))
+            assertTrue("score should accumulate across correct rounds: $score1 -> $score2", score2 > score1)
+        }
+    }
+
+    private fun forcedIntent(vararg entries: VideoProvider.VideoEntry): Intent =
         Intent(appContext, MainActivity::class.java)
-            .putExtra(VideoPlayerFragment.EXTRA_FORCE_VIDEO_ID, entry.id)
+            .putExtra(VideoPlayerFragment.EXTRA_FORCE_VIDEO_IDS, entries.joinToString(",") { it.id })
 
     private fun sampleEntry(): VideoProvider.VideoEntry {
         VideoProvider.load(appContext)
         return VideoProvider.getAllEntries().firstOrNull { it.year in 1960..2025 && it.id.isNotBlank() }
             ?: error("default video list is empty")
     }
+
+    private fun sampleEntryExcept(first: VideoProvider.VideoEntry): VideoProvider.VideoEntry {
+        VideoProvider.load(appContext)
+        return VideoProvider.getAllEntries().firstOrNull {
+            it.year in 1960..2025 && it.id.isNotBlank() && it.id != first.id
+        } ?: error("no second video available")
+    }
+
+    private fun numberValue(text: String): Int =
+        Regex("\\d+").find(text)!!.value.toInt()
 
     private fun waitForCountdown(timeoutMs: Long = 10_000) {
         // Poll instead of a fixed sleep: forced-video loads can delay the start.

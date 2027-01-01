@@ -53,6 +53,9 @@ class VideoPlayerFragment : Fragment() {
     // scoring/hint assertions are deterministic. Ignored in release builds.
     private var forcedVideoId: String? = null
 
+    // Debug builds only: ordered list of forced videos (comma-separated ids).
+    private val forcedQueue = java.util.ArrayDeque<String>()
+
     // Permanently blocked videos (embed-disabled / deleted / unavailable)
     private var blockedVideoIds = mutableSetOf<String>()
     private val upcomingSongs = SongQueue<VideoProvider.VideoEntry> { it.id }
@@ -61,6 +64,7 @@ class VideoPlayerFragment : Fragment() {
         private const val TAG = "VideoPlayer"
         private const val UPCOMING_SONG_TARGET = 5
         const val EXTRA_FORCE_VIDEO_ID = "force_video_id"
+        const val EXTRA_FORCE_VIDEO_IDS = "force_video_ids"
         const val YEAR_MIN = 1960
         const val YEAR_MAX = 2025
 
@@ -167,10 +171,15 @@ class VideoPlayerFragment : Fragment() {
         // Don't load a video if this is a network client — the host sends the video
         if (!isNetworkClient) {
             // Debug builds only: test seam for deterministic video selection.
-            forcedVideoId = if (isDebuggable()) {
-                requireActivity().intent.getStringExtra(EXTRA_FORCE_VIDEO_ID)
-            } else {
-                null
+            if (isDebuggable()) {
+                val intent = requireActivity().intent
+                val forcedIds = intent.getStringExtra(EXTRA_FORCE_VIDEO_IDS)
+                if (!forcedIds.isNullOrBlank()) {
+                    forcedIds.split(",").filter { it.isNotBlank() }.forEach { forcedQueue.add(it) }
+                }
+                if (forcedQueue.isEmpty()) {
+                    forcedVideoId = intent.getStringExtra(EXTRA_FORCE_VIDEO_ID)
+                }
             }
             // Start the game
             loadNextVideo()
@@ -208,10 +217,10 @@ class VideoPlayerFragment : Fragment() {
         guessJob?.cancel()
 
         refillUpcomingSongs()
-        val entry = if (forcedVideoId != null) {
-            VideoProvider.getEntryById(forcedVideoId!!).also { forcedVideoId = null }
-        } else {
-            upcomingSongs.poll()
+        val entry = when {
+            forcedQueue.isNotEmpty() -> VideoProvider.getEntryById(forcedQueue.removeFirst())
+            forcedVideoId != null -> VideoProvider.getEntryById(forcedVideoId!!).also { forcedVideoId = null }
+            else -> upcomingSongs.poll()
         }
         val target = entry ?: run {
             // All videos played — reset the pool
@@ -559,6 +568,7 @@ class VideoPlayerFragment : Fragment() {
 
     private fun updateScoreDisplay() {
         binding.textViewScore.text = getString(R.string.score_label, score)
+        binding.textViewStreak.text = getString(R.string.streak_label, streak)
     }
 
     fun setDifficulty(difficulty: Difficulty) {

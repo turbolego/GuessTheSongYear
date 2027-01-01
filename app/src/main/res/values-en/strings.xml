@@ -37,6 +37,7 @@
     <string name="score_label">Score: %d</string>
     <string name="score_label_zero">Score: 0</string>
     <string name="streak_label">Streak: %d</string>
+    <string name="streak_label_zero">Streak: 0</string>
     <string name="correct_exact">Perfect! Exact year! 🎯</string>
     <string name="correct_very_close">Very close! Off by %d years. 🔥</string>
     <string name="correct_close">Pretty close! Off by %d years. 👍</string>

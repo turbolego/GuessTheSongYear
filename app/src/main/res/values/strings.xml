@@ -37,6 +37,7 @@
     <string name="score_label">Poeng: %d</string>
     <string name="score_label_zero">Poeng: 0</string>
     <string name="streak_label">Streak: %d</string>
+    <string name="streak_label_zero">Streak: 0</string>
     <string name="correct_exact">Perfekt! Akkurat riktig år! 🎯</string>
     <string name="correct_very_close">Veldig nære! Feil med %d år. 🔥</string>
     <string name="correct_close">Ganske nære! Feil med %d år. 👍</string>
