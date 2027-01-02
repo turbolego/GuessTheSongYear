@@ -330,19 +330,7 @@ class GameplayE2ETest {
         Regex("\\d+").find(text)?.value?.toInt()
             ?: throw AssertionError("Expected a number in score text but was: '$text'")
 
-    private fun waitForCountdown(timeoutMs: Long = 10_000) {
-        // Poll instead of a fixed sleep: forced-video loads can delay the start.
-        val end = SystemClock.uptimeMillis() + timeoutMs
-        while (SystemClock.uptimeMillis() < end) {
-            try {
-                onView(withId(R.id.editTextGuess)).check(matches(isEnabled()))
-                return
-            } catch (_: AssertionError) {
-                SystemClock.sleep(100)
-            }
-        }
-        throw AssertionError("guess field did not become enabled in time")
-    }
+    private fun waitForCountdown(timeoutMs: Long = 10_000) { = TestWait.waitForReady(timeoutMs)
 
     /** Reads a view's current text; fails loudly if the view is missing or has no text. */
     private fun readText(id: Int): String {

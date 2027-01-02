@@ -61,16 +61,5 @@ class GuessFlowTest {
         }
     }
 
-    private fun waitUntilEnabled(timeoutMs: Long = 10_000) {
-        val end = SystemClock.uptimeMillis() + timeoutMs
-        while (SystemClock.uptimeMillis() < end) {
-            try {
-                onView(withId(R.id.editTextGuess)).check(matches(isEnabled()))
-                return
-            } catch (_: AssertionError) {
-                SystemClock.sleep(100)
-            }
-        }
-        throw AssertionError("guess field did not become enabled in time")
-    }
+    private fun waitUntilEnabled(timeoutMs: Long = 10_000) { = TestWait.waitForReady(timeoutMs)
 }
