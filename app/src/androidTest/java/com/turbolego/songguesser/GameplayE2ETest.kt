@@ -191,7 +191,7 @@ class GameplayE2ETest {
     )
 
     @Test
-    fun fullPlaythrough_reachesThreePoints_andVerifiesRoundWorkflow() {
+    fun fullWorkflow_menuPlayUntilThreePoints_andVerifiesRoundWorkflow() {
         val wrongEntry = sampleEntry()
         val wrongYear = if (wrongEntry.year < 1990) 2025 else 1960
         val nearEntry = sampleEntryExcept(wrongEntry)
@@ -205,7 +205,18 @@ class GameplayE2ETest {
             PlayRound(thirdEntry, thirdEntry.year, isWrong = false)
         )
 
-        ActivityScenario.launch<MainActivity>(forcedIntent(wrongEntry, nearEntry, thirdEntry)).use {
+        ActivityScenario.launch<MainActivity>(forcedIntent(wrongEntry, nearEntry, thirdEntry)).use { scenario ->
+            // Exercise the app menu: Difficulty -> Medium, then play to 3 points.
+            val labels = mutableListOf<String>()
+            scenario.onActivity { a: MainActivity ->
+                labels.add(a.getString(R.string.menu_difficulty))
+                labels.add(a.getString(R.string.difficulty_medium))
+                Unit
+            }
+            openActionBarOverflowOrOptionsMenu(appContext)
+            onView(withText(labels[0])).perform(click())
+            onView(withText(labels[1])).perform(click())
+
             var score = 0
             var played = 0
             var reachedThree = false
