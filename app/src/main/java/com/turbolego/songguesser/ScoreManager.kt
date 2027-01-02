@@ -18,7 +18,9 @@ object ScoreManager {
         val difference: Int,
         val messageResId: Int,
         val messageArgs: List<Any>,
-        val isCorrect: Boolean
+        val isCorrect: Boolean,
+        val isPartial: Boolean,
+        val countsForStreak: Boolean
     )
 
     /**
@@ -97,7 +99,9 @@ object ScoreManager {
             difference = diff,
             messageResId = messageResId,
             messageArgs = messageArgs,
-            isCorrect = isCorrect
+            isCorrect = isCorrect,
+            isPartial = diff in 4..20,
+            countsForStreak = diff <= 3
         )
     }
 

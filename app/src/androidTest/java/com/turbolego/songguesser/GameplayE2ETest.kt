@@ -191,21 +191,18 @@ class GameplayE2ETest {
     )
 
     @Test
-    fun fullWorkflow_menuPlayUntilThreePoints_andVerifiesRoundWorkflow() {
+    fun fullWorkflow_menuTwoRoundPlaythrough_stopsAtThreePoints() {
         val wrongEntry = sampleEntry()
         val wrongYear = if (wrongEntry.year < 1990) 2025 else 1960
         val nearEntry = sampleEntryExcept(wrongEntry)
         // 15 years off lands in the new partial-credit tier (2 x 1.5 = 3 on MEDIUM).
         val nearYear = if (nearEntry.year >= 1975) nearEntry.year - 15 else nearEntry.year + 15
-        val thirdEntry = sampleEntryExcept(nearEntry)
-
         val rounds = listOf(
             PlayRound(wrongEntry, wrongYear, isWrong = true),
-            PlayRound(nearEntry, nearYear, isWrong = false),
-            PlayRound(thirdEntry, thirdEntry.year, isWrong = false)
+            PlayRound(nearEntry, nearYear, isWrong = false)
         )
 
-        ActivityScenario.launch<MainActivity>(forcedIntent(wrongEntry, nearEntry, thirdEntry)).use { scenario ->
+        ActivityScenario.launch<MainActivity>(forcedIntent(wrongEntry, nearEntry)).use { scenario ->
             // Exercise the app menu: Difficulty -> Medium, then play to 3 points.
             val labels = mutableListOf<String>()
             scenario.onActivity { a: MainActivity ->
@@ -240,7 +237,8 @@ class GameplayE2ETest {
                         matches(withText(containsString(round.entry.year.toString())))
                     )
                 } else {
-                    assertTrue("a scoring guess must add points", newScore > score)
+                    // The 15-off guess is the 11-20 partial tier: 2 x 1.5 = 3 on MEDIUM.
+                    assertEquals("a partial-credit round should reach 3 points", 3, newScore)
                 }
                 onView(withId(R.id.textViewHint)).check(
                     matches(withText(containsString(((round.entry.year / 10) * 10).toString())))

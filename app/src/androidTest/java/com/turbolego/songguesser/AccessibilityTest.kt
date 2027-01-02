@@ -118,8 +118,10 @@ class AccessibilityTest {
         activityRule.scenario.onActivity { activity ->
             val picker = activity.window.decorView.findViewById<android.widget.NumberPicker>(R.id.numberPickerYear)
             assertNotNull("NumberPicker not found", picker)
-            assertNotNull(
-                "NumberPicker has no contentDescription",
+            val expected = activity.getString(R.string.select_year)
+            assertEquals(
+                "NumberPicker contentDescription should be '$expected'",
+                expected,
                 picker?.contentDescription?.toString()
             )
         }

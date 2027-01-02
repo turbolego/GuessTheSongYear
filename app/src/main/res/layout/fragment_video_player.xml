@@ -181,6 +181,15 @@
                 android:clickable="true"
                 android:contentDescription="@string/select_year" />
 
+            <Button
+                android:id="@+id/buttonCancelPicker"
+                style="@style/SecondaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                android:text="@string/cancel" />
+
             <TextView
                 android:id="@+id/textViewFeedback"
                 style="@style/FeedbackText"

@@ -49,6 +49,7 @@ class VfxOverlayView @JvmOverloads constructor(
     private var starburst = false
     private var starburstStart = 0L
     private val starburstSpokes = 18
+    private var textColor = Color.parseColor("#e8a020")
 
     private class Particle {
         var x: Float
@@ -95,7 +96,7 @@ class VfxOverlayView @JvmOverloads constructor(
         lastFrame = now
         update(dt)
         invalidate()
-        if (particles.isNotEmpty() || rings.isNotEmpty() || floatingText != null) {
+        if (particles.isNotEmpty() || rings.isNotEmpty() || floatingText != null || starburst) {
             handler.postDelayed(::tickLoop, 16)
         } else {
             running = false
@@ -103,8 +104,13 @@ class VfxOverlayView @JvmOverloads constructor(
         }
     }
 
-    fun playResult(correct: Boolean, points: Int) {
-        val color = if (correct) Color.parseColor("#3fb950") else Color.parseColor("#f85149")
+    fun playResult(correct: Boolean, partial: Boolean, points: Int) {
+        val color = when {
+            partial -> Color.parseColor("#e8a020")
+            correct -> Color.parseColor("#3fb950")
+            else -> Color.parseColor("#f85149")
+        }
+        textColor = color
         val cx = width / 2f
         val cy = height * 0.72f
         rings.clear()
@@ -131,7 +137,7 @@ class VfxOverlayView @JvmOverloads constructor(
             )
         }
         floatingText = when {
-            correct && points > 0 -> "+$points"
+            points > 0 -> "+$points"
             correct -> "POW!"
             else -> "ZAP!"
         }
@@ -148,6 +154,7 @@ class VfxOverlayView @JvmOverloads constructor(
         rings.clear()
         particles.clear()
         floatingText = null
+        starburst = false
         repeat(2) {
             rings.add(Ring(cx, cy, 20f, 560f, 0f, 520f, Color.parseColor("#e8a020")))
         }
@@ -208,6 +215,11 @@ class VfxOverlayView @JvmOverloads constructor(
             p.vx *= 0.99f
         }
         if (floatingText != null && now - textStart > textLife) floatingText = null
+        if (starburst && now - starburstStart >= 700f) starburst = false
+    }
+
+    override fun onDetachedFromWindow() {
+        clear()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -263,12 +275,12 @@ class VfxOverlayView @JvmOverloads constructor(
                 val afterimages = listOf(-10f to -8f, 10f to 8f, -18f to -14f, 18f to 14f)
                 for ((dx, dy) in afterimages) {
                     textOutline.color = withAlpha(Color.BLACK, alpha * 0.35f)
-                    textFill.color = withAlpha(Color.parseColor("#e8a020"), alpha * 0.35f)
+                    textFill.color = withAlpha(textColor, alpha * 0.35f)
                     canvas.drawText(text, width / 2f + dx, y + dy, textOutline)
                     canvas.drawText(text, width / 2f + dx, y + dy, textFill)
                 }
                 textOutline.color = withAlpha(Color.BLACK, alpha)
-                textFill.color = withAlpha(Color.parseColor("#e8a020"), alpha)
+                textFill.color = withAlpha(textColor, alpha)
                 canvas.drawText(text, width / 2f, y, textOutline)
                 canvas.drawText(text, width / 2f, y, textFill)
             }

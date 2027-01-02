@@ -40,6 +40,7 @@ class VideoPlayerFragment : Fragment() {
     private var currentDifficulty: Difficulty = Difficulty.MEDIUM
     private var score = 0
     private var streak = 0
+    private var pickerPreviousText = ""
     private var currentVideoYear: Int = 0
     private var currentVideoTitle: String = ""
     private var hasGuessedThisRound = false
@@ -171,14 +172,22 @@ class VideoPlayerFragment : Fragment() {
         // Don't load a video if this is a network client — the host sends the video
         if (!isNetworkClient) {
             // Debug builds only: test seam for deterministic video selection.
+            // Validate up front so a typo fails fast instead of falling through to a random video.
             if (isDebuggable()) {
                 val intent = requireActivity().intent
-                val forcedIds = intent.getStringExtra(EXTRA_FORCE_VIDEO_IDS)
-                if (!forcedIds.isNullOrBlank()) {
-                    forcedIds.split(",").filter { it.isNotBlank() }.forEach { forcedQueue.add(it) }
+                val listIds = intent.getStringExtra(EXTRA_FORCE_VIDEO_IDS)
+                    ?.split(",")?.filter { it.isNotBlank() }.orEmpty()
+                val singleId = intent.getStringExtra(EXTRA_FORCE_VIDEO_ID)
+                val effective = if (listIds.isNotEmpty()) listIds else listOfNotNull(singleId)
+                val available = VideoProvider.getAllEntries().map { it.id }.toSet()
+                val invalid = effective.filter { it !in available }
+                require(invalid.isEmpty()) {
+                    "Unknown forced video id(s) for the test seam: ${invalid.joinToString()}"
                 }
-                if (forcedQueue.isEmpty()) {
-                    forcedVideoId = intent.getStringExtra(EXTRA_FORCE_VIDEO_ID)
+                if (listIds.isNotEmpty()) {
+                    forcedQueue.addAll(listIds)
+                } else {
+                    forcedVideoId = singleId
                 }
             }
             // Start the game
@@ -200,6 +209,7 @@ class VideoPlayerFragment : Fragment() {
     override fun onDestroyView() {
         countdownJob?.cancel()
         guessJob?.cancel()
+        binding.vfxOverlay.clear()
         _binding = null
         super.onDestroyView()
         activeFragment = null
@@ -344,6 +354,11 @@ class VideoPlayerFragment : Fragment() {
             view.squash()
             toggleYearPicker()
         }
+        binding.buttonCancelPicker.setOnClickListener {
+            view ->
+            view.squash()
+            cancelYearPicker()
+        }
 
         // Next video button
         binding.buttonNextVideo.setOnClickListener {
@@ -417,8 +432,8 @@ class VideoPlayerFragment : Fragment() {
 
         val input = binding.editTextGuess.text.toString()
         if (input.isBlank()) {
-            showAnswer(videoYear, Int.MAX_VALUE)
-            binding.vfxOverlay.playResult(false, 0)
+            showAnswer(videoYear, null)
+            binding.vfxOverlay.playResult(false, false, 0)
             return
         }
 
@@ -447,33 +462,26 @@ class VideoPlayerFragment : Fragment() {
             }
         } else {
             score += result.pointsEarned
-            streak = if (result.pointsEarned > 0) streak + 1 else 0
+            streak = if (result.countsForStreak) streak + 1 else 0
             PlayerStatistics.recordGuess(
                 requireContext(), getString(R.string.app_name), guessedYear, videoYear, result.pointsEarned
             )
         }
 
-        showAnswer(videoYear, guessedYear)
-        binding.vfxOverlay.playResult(result.isCorrect, result.pointsEarned)
+        showAnswer(videoYear, result)
+        binding.vfxOverlay.playResult(result.isCorrect, result.isPartial, result.pointsEarned)
     }
 
-    private fun showAnswer(actualYear: Int, guessedYear: Int) {
+    private fun showAnswer(actualYear: Int, result: ScoreManager.GuessResult?) {
         binding.textViewSongTitle.text = currentVideoTitle.ifEmpty { "???" }
         binding.textViewArtist.text = actualYear.toString()
         binding.editTextGuess.isEnabled = false
         binding.buttonGuess.isEnabled = false
 
-        val diff = abs(guessedYear - actualYear)
-        val msg = if (guessedYear == Int.MAX_VALUE) {
-            getString(R.string.wrong, actualYear)
+        val msg = if (result != null) {
+            getString(result.messageResId, *result.messageArgs.toTypedArray())
         } else {
-            when {
-                diff == 0 -> getString(R.string.correct_exact)
-                diff <= 2 -> getString(R.string.correct_very_close, diff)
-                diff <= 5 -> getString(R.string.correct_close, diff)
-                diff <= 15 -> getString(R.string.correct_ok, diff)
-                else -> getString(R.string.wrong, actualYear)
-            }
+            getString(R.string.wrong, actualYear)
         }
         binding.textViewFeedback.text = msg
         binding.textViewFeedback.visibility = View.VISIBLE
@@ -498,10 +506,10 @@ class VideoPlayerFragment : Fragment() {
             binding.buttonRevealAnswers.visibility = View.VISIBLE
         }
 
-        showHint(actualYear, guessedYear)
+        showHint(actualYear)
     }
 
-    private fun showHint(actualYear: Int, guessedYear: Int) {
+    private fun showHint(actualYear: Int) {
         val decade = (actualYear / 10) * 10
         binding.textViewHint.text = getString(R.string.hint_decade, decade)
         binding.textViewHint.visibility = View.VISIBLE
@@ -537,16 +545,20 @@ class VideoPlayerFragment : Fragment() {
 
         val isVisible = binding.numberPickerYear.visibility == View.VISIBLE
         if (isVisible) {
-            // Close picker: the selected wheel year becomes the guess
+            // Close/commit: the selected wheel year becomes the guess
             val year = binding.numberPickerYear.value.coerceIn(YEAR_MIN, YEAR_MAX)
             binding.editTextGuess.setText(year.toString())
             binding.numberPickerYear.visibility = View.GONE
             binding.editTextGuess.visibility = View.VISIBLE
             binding.buttonGuess.visibility = View.VISIBLE
+            binding.buttonCancelPicker.visibility = View.GONE
         } else {
-            // Open picker: seed the wheel so the field is never left empty behind it
-            val currentYear = binding.editTextGuess.text.toString().toIntOrNull()
-            val startYear = if (currentYear != null && currentYear in YEAR_MIN..YEAR_MAX) {
+            // Open: preserve a partial/invalid draft (no silent overwrite); seed a valid/empty one
+            pickerPreviousText = binding.editTextGuess.text.toString()
+            val draft = binding.editTextGuess.text.toString()
+            val currentYear = draft.toIntOrNull()
+            val validDraft = currentYear != null && currentYear in YEAR_MIN..YEAR_MAX
+            val startYear = if (validDraft) {
                 currentYear
             } else {
                 java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
@@ -555,11 +567,23 @@ class VideoPlayerFragment : Fragment() {
             if (binding.numberPickerYear.value != startYear) {
                 binding.numberPickerYear.value = startYear
             }
-            binding.editTextGuess.setText(startYear.toString())
+            if (draft.isEmpty() || validDraft) {
+                binding.editTextGuess.setText(startYear.toString())
+            }
             binding.numberPickerYear.visibility = View.VISIBLE
             binding.editTextGuess.visibility = View.GONE
             binding.buttonGuess.visibility = View.GONE
+            binding.buttonCancelPicker.visibility = View.VISIBLE
         }
+    }
+
+    private fun cancelYearPicker() {
+        // Discard the wheel selection and restore the user's draft untouched
+        binding.editTextGuess.setText(pickerPreviousText)
+        binding.numberPickerYear.visibility = View.GONE
+        binding.editTextGuess.visibility = View.VISIBLE
+        binding.buttonGuess.visibility = View.VISIBLE
+        binding.buttonCancelPicker.visibility = View.GONE
     }
 
     // ═══════════════════════════════════════════════════════════════════════════
@@ -599,6 +623,7 @@ class VideoPlayerFragment : Fragment() {
 
     private fun setupMultiplayerUI() {
         binding.textViewScore.visibility = View.GONE
+        binding.textViewStreak.visibility = View.GONE
         binding.buttonYearPicker.visibility = View.GONE
         binding.numberPickerYear.visibility = View.GONE
 
