@@ -129,6 +129,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-linux-hw-accel: false
+          emulator-build: 15507667
           disable-animations: true
           script: ./gradlew connectedDebugAndroidTest --no-daemon
 
