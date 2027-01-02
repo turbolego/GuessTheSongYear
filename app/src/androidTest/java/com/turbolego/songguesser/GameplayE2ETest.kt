@@ -63,7 +63,7 @@ class GameplayE2ETest {
 
     @Test
     fun soloRound_acceptsGuess_revealsAnswer_andAllowsNextRound() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch<MainActivity>(testIntent()).use {
             waitForCountdown()
 
             onView(withId(R.id.editTextGuess)).check(matches(isDisplayed()))
@@ -82,7 +82,7 @@ class GameplayE2ETest {
         GamePreferences.savePlayerNames(appContext, listOf("A", "B"))
         GamePreferences.setGameMode(appContext, GameMode.ARCADE)
 
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch<MainActivity>(testIntent()).use {
             openActionBarOverflowOrOptionsMenu(appContext)
             onView(withText(R.string.menu_local_multiplayer)).perform(click())
             onView(withId(R.id.buttonStartGame)).check(matches(isEnabled()))
@@ -307,6 +307,11 @@ class GameplayE2ETest {
     private fun forcedIntent(vararg entries: VideoProvider.VideoEntry): Intent =
         Intent(appContext, MainActivity::class.java)
             .putExtra(VideoPlayerFragment.EXTRA_FORCE_VIDEO_IDS, entries.joinToString(",") { it.id })
+            .putExtra(VideoPlayerFragment.EXTRA_SUPPRESS_PLAYER_AUTO_ADVANCE, true)
+
+    private fun testIntent(): Intent =
+        Intent(appContext, MainActivity::class.java)
+            .putExtra(VideoPlayerFragment.EXTRA_SUPPRESS_PLAYER_AUTO_ADVANCE, true)
 
     private fun sampleEntry(): VideoProvider.VideoEntry {
         VideoProvider.load(appContext)

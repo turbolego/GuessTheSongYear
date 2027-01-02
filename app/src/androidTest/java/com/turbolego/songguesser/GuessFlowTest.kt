@@ -49,6 +49,7 @@ class GuessFlowTest {
         val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?: Intent(context, MainActivity::class.java)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        intent.putExtra(VideoPlayerFragment.EXTRA_SUPPRESS_PLAYER_AUTO_ADVANCE, true)
 
         ActivityScenario.launch<MainActivity>(intent).use {
             waitUntilEnabled()

@@ -1,6 +1,7 @@
 package com.turbolego.songguesser
 
 import android.content.Context
+import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import android.widget.EditText
@@ -46,7 +47,10 @@ class PickerRoundE2ETest {
 
     @Test
     fun pickerGuess_thenNextRound_resetsAndAcceptsNewGuess() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(
+            Intent(InstrumentationRegistry.getInstrumentation().targetContext, MainActivity::class.java)
+                .putExtra(VideoPlayerFragment.EXTRA_SUPPRESS_PLAYER_AUTO_ADVANCE, true)
+        ).use {
             prepareFreshRound()
             waitUntilEnabled()
 

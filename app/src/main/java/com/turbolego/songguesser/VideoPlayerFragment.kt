@@ -57,6 +57,10 @@ class VideoPlayerFragment : Fragment() {
     // Debug builds only: ordered list of forced videos (comma-separated ids).
     private val forcedQueue = java.util.ArrayDeque<String>()
 
+    // Debug/test-only: when set, a player error no longer auto-advances. Used by
+    // instrumentation so a transient YouTube error can't reset the round mid-test.
+    private var suppressPlayerAutoAdvance = false
+
     // Permanently blocked videos (embed-disabled / deleted / unavailable)
     private var blockedVideoIds = mutableSetOf<String>()
     private val upcomingSongs = SongQueue<VideoProvider.VideoEntry> { it.id }
@@ -66,6 +70,7 @@ class VideoPlayerFragment : Fragment() {
         private const val UPCOMING_SONG_TARGET = 5
         const val EXTRA_FORCE_VIDEO_ID = "force_video_id"
         const val EXTRA_FORCE_VIDEO_IDS = "force_video_ids"
+        const val EXTRA_SUPPRESS_PLAYER_AUTO_ADVANCE = "extra_suppress_player_auto_advance"
         const val YEAR_MIN = 1960
         const val YEAR_MAX = 2025
 
@@ -147,7 +152,9 @@ class VideoPlayerFragment : Fragment() {
                     // Once the user has answered, keep the result/score on screen:
                     // a transient player error must not discard the round or
                     // auto-advance past it. The user can still tap Next.
-                    if (videoId != null && !hasGuessedThisRound) discardAndReplace(videoId)
+                    if (videoId != null && !hasGuessedThisRound && !suppressPlayerAutoAdvance) {
+                        discardAndReplace(videoId)
+                    }
                 }
             },
             true,
@@ -178,6 +185,8 @@ class VideoPlayerFragment : Fragment() {
                 val listIds = intent.getStringExtra(EXTRA_FORCE_VIDEO_IDS)
                     ?.split(",")?.filter { it.isNotBlank() }.orEmpty()
                 val singleId = intent.getStringExtra(EXTRA_FORCE_VIDEO_ID)
+                suppressPlayerAutoAdvance =
+                    intent.getBooleanExtra(EXTRA_SUPPRESS_PLAYER_AUTO_ADVANCE, false)
                 val effective = if (listIds.isNotEmpty()) listIds else listOfNotNull(singleId)
                 val available = VideoProvider.getAllEntries().map { it.id }.toSet()
                 val invalid = effective.filter { it !in available }
