@@ -252,6 +252,36 @@ class GameplayE2ETest {
         }
     }
 
+    @Test
+    fun easyDifficulty_offBySix_awardsFivePoints() {
+        val entry = sampleEntry()
+        val guess = if (entry.year >= 1970) entry.year - 6 else entry.year + 6
+        ActivityScenario.launch<MainActivity>(forcedIntent(entry)).use { scenario ->
+            waitForCountdown()
+            val labels = mutableListOf<String>()
+            scenario.onActivity { a: MainActivity ->
+                labels.add(a.getString(R.string.menu_difficulty))
+                labels.add(a.getString(R.string.difficulty_easy))
+                Unit
+            }
+            val difficultyLabel = labels[0]
+            val easyLabel = labels[1]
+
+            openActionBarOverflowOrOptionsMenu(appContext)
+            onView(withText(difficultyLabel)).perform(click())
+            onView(withText(easyLabel)).perform(click())
+
+            onView(withId(R.id.editTextGuess)).perform(replaceText(guess.toString()))
+            closeSoftKeyboard()
+            onView(withId(R.id.buttonGuess)).perform(click())
+
+            val score = numberValue(readText(R.id.textViewScore))
+            assertEquals("EASY off-by-six should award 5 points, was $score", 5, score)
+            onView(withId(R.id.textViewFeedback)).check(matches(isDisplayed()))
+            onView(withId(R.id.textViewHint)).check(matches(isDisplayed()))
+        }
+    }
+
     private fun forcedIntent(vararg entries: VideoProvider.VideoEntry): Intent =
         Intent(appContext, MainActivity::class.java)
             .putExtra(VideoPlayerFragment.EXTRA_FORCE_VIDEO_IDS, entries.joinToString(",") { it.id })
