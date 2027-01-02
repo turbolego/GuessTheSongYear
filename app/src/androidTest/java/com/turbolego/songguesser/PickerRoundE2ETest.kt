@@ -47,7 +47,7 @@ class PickerRoundE2ETest {
 
     @Test
     fun pickerGuess_thenNextRound_resetsAndAcceptsNewGuess() {
-        ActivityScenario.launch(
+        ActivityScenario.launch<MainActivity>(
             Intent(InstrumentationRegistry.getInstrumentation().targetContext, MainActivity::class.java)
                 .putExtra(VideoPlayerFragment.EXTRA_SUPPRESS_PLAYER_AUTO_ADVANCE, true)
         ).use {
@@ -103,7 +103,7 @@ class PickerRoundE2ETest {
         waitUntilEnabled()
     }
 
-    private fun waitUntilEnabled(timeoutMs: Long = 10_000) { = TestWait.waitForReady(timeoutMs)
+    private fun waitUntilEnabled(timeoutMs: Long = 10_000) = TestWait.waitForReady(timeoutMs)
 
     private fun fourDigitYear(): BaseMatcher<View> = object : BaseMatcher<View>() {
         override fun matches(item: Any?): Boolean {

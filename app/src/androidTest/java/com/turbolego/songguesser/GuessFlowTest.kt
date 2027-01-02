@@ -61,5 +61,5 @@ class GuessFlowTest {
         }
     }
 
-    private fun waitUntilEnabled(timeoutMs: Long = 10_000) { = TestWait.waitForReady(timeoutMs)
+    private fun waitUntilEnabled(timeoutMs: Long = 10_000) = TestWait.waitForReady(timeoutMs)
 }

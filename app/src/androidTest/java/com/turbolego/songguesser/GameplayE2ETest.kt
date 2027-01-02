@@ -330,7 +330,7 @@ class GameplayE2ETest {
         Regex("\\d+").find(text)?.value?.toInt()
             ?: throw AssertionError("Expected a number in score text but was: '$text'")
 
-    private fun waitForCountdown(timeoutMs: Long = 10_000) { = TestWait.waitForReady(timeoutMs)
+    private fun waitForCountdown(timeoutMs: Long = 10_000) = TestWait.waitForReady(timeoutMs)
 
     /** Reads a view's current text; fails loudly if the view is missing or has no text. */
     private fun readText(id: Int): String {
