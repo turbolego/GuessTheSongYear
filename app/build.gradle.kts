@@ -172,6 +172,7 @@ dependencies {
     testImplementation("org.json:json:20261213")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.test.core)
 
     // Enforce safe versions of transitive dependencies
     constraints {

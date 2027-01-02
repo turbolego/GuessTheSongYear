@@ -60,8 +60,60 @@ class ScoreManagerTest {
     }
 
     @Test
-    fun `off by 15 should award 0 points`() {
-        val result = ScoreManager.evaluateGuess(2005, 1990, Difficulty.EASY)
+    fun `off by 15 should award 2 on Easy and 3 on Medium`() {
+        val easy = ScoreManager.evaluateGuess(2005, 1990, Difficulty.EASY)
+        assertEquals(2, easy.pointsEarned)
+        assertFalse(easy.isCorrect)
+        val medium = ScoreManager.evaluateGuess(2005, 1990, Difficulty.MEDIUM)
+        assertEquals(3, medium.pointsEarned)
+        assertFalse(medium.isCorrect)
+    }
+
+    @Test
+    fun `off by 20 is the last partial tier`() {
+        val easy = ScoreManager.evaluateGuess(2010, 1990, Difficulty.EASY) // diff 20
+        assertEquals(2, easy.pointsEarned)
+        assertTrue(easy.isPartial)
+        assertFalse(easy.countsForStreak)
+        assertFalse(easy.isCorrect)
+        assertEquals(R.string.correct_ok, easy.messageResId)
+
+        val medium = ScoreManager.evaluateGuess(2010, 1990, Difficulty.MEDIUM)
+        assertEquals(3, medium.pointsEarned)
+        assertTrue(medium.isPartial)
+
+        val hard = ScoreManager.evaluateGuess(2010, 1990, Difficulty.HARD)
+        assertEquals(5, hard.pointsEarned)
+        assertTrue(hard.isPartial)
+    }
+
+    @Test
+    fun `off by 21 is wrong with no points`() {
+        val result = ScoreManager.evaluateGuess(2011, 1990, Difficulty.EASY) // diff 21
+        assertEquals(0, result.pointsEarned)
+        assertFalse(result.isPartial)
+        assertFalse(result.countsForStreak)
+        assertFalse(result.isCorrect)
+        assertEquals(R.string.wrong, result.messageResId)
+        assertEquals(1990, result.messageArgs.lastOrNull())
+    }
+
+    @Test
+    fun `streak counts through diff 3 and resets at diff 4`() {
+        val close = ScoreManager.evaluateGuess(1993, 1990, Difficulty.EASY)
+        assertTrue(close.countsForStreak)
+        assertFalse(close.isPartial)
+        assertEquals(1, ScoreManager.streak)
+
+        val partial = ScoreManager.evaluateGuess(1994, 1990, Difficulty.EASY) // diff 4
+        assertFalse(partial.countsForStreak)
+        assertTrue(partial.isPartial)
+        assertEquals(0, ScoreManager.streak)
+    }
+
+    @Test
+    fun `off by 25 should award 0 points`() {
+        val result = ScoreManager.evaluateGuess(2015, 1990, Difficulty.EASY)
         assertEquals(0, result.pointsEarned)
         assertFalse(result.isCorrect)
     }

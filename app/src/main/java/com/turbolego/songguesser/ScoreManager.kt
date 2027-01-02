@@ -18,7 +18,9 @@ object ScoreManager {
         val difference: Int,
         val messageResId: Int,
         val messageArgs: List<Any>,
-        val isCorrect: Boolean
+        val isCorrect: Boolean,
+        val isPartial: Boolean,
+        val countsForStreak: Boolean
     )
 
     /**
@@ -74,6 +76,13 @@ object ScoreManager {
                 messageArgs = listOf(diff)
                 isCorrect = false
             }
+            diff <= 20 -> {
+                currentStreak = 0
+                points = (2 * difficulty.pointMultiplier).toInt()
+                messageResId = R.string.correct_ok
+                messageArgs = listOf(diff)
+                isCorrect = false
+            }
             else -> {
                 currentStreak = 0
                 points = 0
@@ -90,7 +99,9 @@ object ScoreManager {
             difference = diff,
             messageResId = messageResId,
             messageArgs = messageArgs,
-            isCorrect = isCorrect
+            isCorrect = isCorrect,
+            isPartial = diff in 4..20,
+            countsForStreak = diff <= 3
         )
     }
 

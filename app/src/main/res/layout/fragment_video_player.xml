@@ -106,6 +106,14 @@
                     tools:text="Poeng: 0" />
 
                 <TextView
+                    android:id="@+id/textViewStreak"
+                    style="@style/BodyText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/streak_label_zero" />
+
+                <TextView
                     android:id="@+id/textViewLeaderboard"
                     style="@style/BodyText"
                     android:layout_width="wrap_content"
@@ -172,6 +180,15 @@
                 android:focusable="true"
                 android:clickable="true"
                 android:contentDescription="@string/select_year" />
+
+            <Button
+                android:id="@+id/buttonCancelPicker"
+                style="@style/SecondaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                android:text="@string/cancel" />
 
             <TextView
                 android:id="@+id/textViewFeedback"
@@ -243,5 +260,17 @@
                 tools:visibility="visible" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <com.turbolego.songguesser.VfxOverlayView
+        android:id="@+id/vfxOverlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:importantForAccessibility="no"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

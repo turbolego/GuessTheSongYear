@@ -34,7 +34,7 @@ class AccessibilityTest {
     // ═══════════════════════════════════════════════════════════════
 
     @Test
-    fun `all ImageViews must have contentDescription`() {
+    fun allImageViewsHaveContentDescription() {
         activityRule.scenario.onActivity { activity ->
             val failures = mutableListOf<String>()
             findImageViews(activity.window.decorView, failures)
@@ -46,7 +46,7 @@ class AccessibilityTest {
     }
 
     @Test
-    fun `all icon buttons must have contentDescription`() {
+    fun allIconButtonsHaveContentDescription() {
         activityRule.scenario.onActivity { activity ->
             val failures = mutableListOf<String>()
             findIconButtons(activity.window.decorView, failures)
@@ -62,7 +62,7 @@ class AccessibilityTest {
     // ═══════════════════════════════════════════════════════════════
 
     @Test
-    fun `all buttons must have touch target at least 48dp`() {
+    fun allButtonsHaveTouchTargetAtLeast48dp() {
         activityRule.scenario.onActivity { activity ->
             val density = activity.resources.displayMetrics.density
             val minPx = (48 * density).toInt()
@@ -81,7 +81,7 @@ class AccessibilityTest {
     // ═══════════════════════════════════════════════════════════════
 
     @Test
-    fun `all TextViews should have at least 12sp font size`() {
+    fun allTextViewsHaveAtLeast12spFontSize() {
         activityRule.scenario.onActivity { activity ->
             val density = activity.resources.displayMetrics.scaledDensity
             val failures = mutableListOf<String>()
@@ -102,7 +102,7 @@ class AccessibilityTest {
     // ═══════════════════════════════════════════════════════════════
 
     @Test
-    fun `main buttons should be reachable via keyboard`() {
+    fun mainButtonsAreReachableViaKeyboard() {
         activityRule.scenario.onActivity { activity ->
             val focusableButtons = mutableListOf<String>()
             findFocusable(activity.window.decorView, focusableButtons)
@@ -114,7 +114,21 @@ class AccessibilityTest {
     }
 
     @Test
-    fun `editText should expose contentDescription for screen readers`() {
+    fun numberPickerIsLabeled() {
+        activityRule.scenario.onActivity { activity ->
+            val picker = activity.window.decorView.findViewById<android.widget.NumberPicker>(R.id.numberPickerYear)
+            assertNotNull("NumberPicker not found", picker)
+            val expected = activity.getString(R.string.select_year)
+            assertEquals(
+                "NumberPicker contentDescription should be '$expected'",
+                expected,
+                picker?.contentDescription?.toString()
+            )
+        }
+    }
+
+    @Test
+    fun editTextExposesContentDescriptionForScreenReaders() {
         activityRule.scenario.onActivity { activity ->
             val failures = mutableListOf<String>()
             findEditTexts(activity.window.decorView, failures)
@@ -174,6 +188,10 @@ class AccessibilityTest {
         if (root is android.widget.EditText && root.visibility == View.VISIBLE) {
             val hint = root.hint?.toString()
             val desc = root.contentDescription?.toString()
+            // NumberPicker's internal input is an implementation detail; the
+            // picker is a labelled compound widget (see numberPickerIsLabeled).
+            val entry = runCatching { root.resources.getResourceEntryName(root.id) }.getOrDefault("")
+            if (entry == "numberpicker_input") return
             if (hint.isNullOrEmpty() && desc.isNullOrEmpty()) {
                 failures.add("EditText id=${resourceIdFor(root)} has no hint or contentDescription")
             }
