@@ -235,6 +235,10 @@ class GameplayE2ETest {
                 onView(withId(R.id.buttonGuess)).perform(click())
                 awaitVfxEnd(vfxEnd)
 
+                // Wait for the result UI before reading the score; the score is
+                // updated by the same result flow, not synchronously with the click.
+                onView(withId(R.id.textViewHint)).check(matches(isDisplayed()))
+                onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).check(matches(isDisplayed()))
                 val newScore = numberValue(readText(R.id.textViewScore))
                 if (round.isWrong) {
                     assertEquals("a wrong guess must not add points", score, newScore)
@@ -250,7 +254,6 @@ class GameplayE2ETest {
                 )
                 // the sakuga-style VFX overlay animates the result and returns to idle
                 onView(withId(R.id.vfxOverlay)).check(matches(isDisplayed()))
-                onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).check(matches(isDisplayed()))
 
                 score = newScore
                 played++
@@ -328,12 +331,13 @@ class GameplayE2ETest {
         while (SystemClock.uptimeMillis() < end) {
             try {
                 onView(withId(R.id.editTextGuess)).check(matches(isEnabled()))
+                onView(withId(R.id.buttonGuess)).check(matches(isEnabled()))
                 return
             } catch (_: AssertionError) {
                 SystemClock.sleep(100)
             }
         }
-        throw AssertionError("guess field did not become enabled in time")
+        throw AssertionError("guess field/button did not become enabled in time")
     }
 
     /** Reads a view's current text; fails loudly if the view is missing or has no text. */

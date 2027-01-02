@@ -144,10 +144,10 @@ class VideoPlayerFragment : Fragment() {
                 override fun onError(ytPlayer: YouTubePlayer, error: PlayerConstants.PlayerError) {
                     if (view == null || _binding == null) return
                     val videoId = currentVideoId
-                    // Treat every player error as a failed candidate. This includes
-                    // embed restrictions and transient-looking errors: retrying the
-                    // same ID is what exposed the in-app YouTube error to players.
-                    if (videoId != null) discardAndReplace(videoId)
+                    // Once the user has answered, keep the result/score on screen:
+                    // a transient player error must not discard the round or
+                    // auto-advance past it. The user can still tap Next.
+                    if (videoId != null && !hasGuessedThisRound) discardAndReplace(videoId)
                 }
             },
             true,
