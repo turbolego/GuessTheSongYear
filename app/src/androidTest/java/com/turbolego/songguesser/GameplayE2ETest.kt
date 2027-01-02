@@ -24,6 +24,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.not
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -180,6 +181,72 @@ class GameplayE2ETest {
             onView(withId(R.id.textViewStreak)).check(matches(withText("Streak: 2")))
             val score2 = numberValue(readText(R.id.textViewScore))
             assertTrue("score should accumulate across correct rounds: $score1 -> $score2", score2 > score1)
+        }
+    }
+
+    private data class PlayRound(
+        val entry: VideoProvider.VideoEntry,
+        val guess: Int,
+        val isWrong: Boolean
+    )
+
+    @Test
+    fun fullPlaythrough_reachesThreePoints_andVerifiesRoundWorkflow() {
+        val wrongEntry = sampleEntry()
+        val wrongYear = if (wrongEntry.year < 1990) 2025 else 1960
+        val nearEntry = sampleEntryExcept(wrongEntry)
+        // Exactly 6 years off lands in the smallest positive tier (5 x 1.5 = 7 on MEDIUM).
+        val nearYear = if (nearEntry.year >= 1970) nearEntry.year - 6 else nearEntry.year + 6
+        val thirdEntry = sampleEntryExcept(nearEntry)
+
+        val rounds = listOf(
+            PlayRound(wrongEntry, wrongYear, isWrong = true),
+            PlayRound(nearEntry, nearYear, isWrong = false),
+            PlayRound(thirdEntry, thirdEntry.year, isWrong = false)
+        )
+
+        ActivityScenario.launch<MainActivity>(forcedIntent(wrongEntry, nearEntry, thirdEntry)).use {
+            var score = 0
+            var played = 0
+            var reachedThree = false
+
+            for (round in rounds) {
+                waitForCountdown()
+                assertEquals(
+                    "score should persist before round ${played + 1}",
+                    score,
+                    numberValue(readText(R.id.textViewScore))
+                )
+
+                onView(withId(R.id.editTextGuess)).perform(replaceText(round.guess.toString()))
+                closeSoftKeyboard()
+                onView(withId(R.id.buttonGuess)).perform(click())
+
+                val newScore = numberValue(readText(R.id.textViewScore))
+                if (round.isWrong) {
+                    assertEquals("a wrong guess must not add points", score, newScore)
+                    onView(withId(R.id.textViewFeedback)).check(
+                        matches(withText(containsString(round.entry.year.toString())))
+                    )
+                } else {
+                    assertTrue("a scoring guess must add points", newScore > score)
+                }
+                onView(withId(R.id.textViewHint)).check(
+                    matches(withText(containsString(((round.entry.year / 10) * 10).toString())))
+                )
+                onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).check(matches(isDisplayed()))
+
+                score = newScore
+                played++
+                if (score >= 3) {
+                    reachedThree = true
+                    break
+                }
+                onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).perform(click())
+            }
+
+            assertTrue("playthrough should reach 3 points after $played round(s)", reachedThree)
+            assertTrue("final score should be at least 3", score >= 3)
         }
     }
 
