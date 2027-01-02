@@ -18,8 +18,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode: derived from GITHUB_RUN_NUMBER in CI, falls back to 1 locally
-        versionCode = 355
-        versionName = "1.0.355"
+        versionCode = 371
+        versionName = "1.0.371"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
