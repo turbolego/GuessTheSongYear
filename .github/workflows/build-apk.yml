@@ -114,6 +114,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Enable KVM access
+        run: |
+          if [ ! -e /dev/kvm ]; then
+            echo "No /dev/kvm available on this runner"
+            exit 1
+          fi
+          sudo chmod 666 /dev/kvm
+
       - name: Run instrumented tests on emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
