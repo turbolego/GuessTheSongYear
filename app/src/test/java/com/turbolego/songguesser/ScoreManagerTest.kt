@@ -60,8 +60,18 @@ class ScoreManagerTest {
     }
 
     @Test
-    fun `off by 15 should award 0 points`() {
-        val result = ScoreManager.evaluateGuess(2005, 1990, Difficulty.EASY)
+    fun `off by 15 should award 2 on Easy and 3 on Medium`() {
+        val easy = ScoreManager.evaluateGuess(2005, 1990, Difficulty.EASY)
+        assertEquals(2, easy.pointsEarned)
+        assertFalse(easy.isCorrect)
+        val medium = ScoreManager.evaluateGuess(2005, 1990, Difficulty.MEDIUM)
+        assertEquals(3, medium.pointsEarned)
+        assertFalse(medium.isCorrect)
+    }
+
+    @Test
+    fun `off by 25 should award 0 points`() {
+        val result = ScoreManager.evaluateGuess(2015, 1990, Difficulty.EASY)
         assertEquals(0, result.pointsEarned)
         assertFalse(result.isCorrect)
     }

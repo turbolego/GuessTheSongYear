@@ -74,6 +74,13 @@ object ScoreManager {
                 messageArgs = listOf(diff)
                 isCorrect = false
             }
+            diff <= 20 -> {
+                currentStreak = 0
+                points = (2 * difficulty.pointMultiplier).toInt()
+                messageResId = R.string.correct_ok
+                messageArgs = listOf(diff)
+                isCorrect = false
+            }
             else -> {
                 currentStreak = 0
                 points = 0

@@ -195,8 +195,8 @@ class GameplayE2ETest {
         val wrongEntry = sampleEntry()
         val wrongYear = if (wrongEntry.year < 1990) 2025 else 1960
         val nearEntry = sampleEntryExcept(wrongEntry)
-        // Exactly 6 years off lands in the smallest positive tier (5 x 1.5 = 7 on MEDIUM).
-        val nearYear = if (nearEntry.year >= 1970) nearEntry.year - 6 else nearEntry.year + 6
+        // 15 years off lands in the new partial-credit tier (2 x 1.5 = 3 on MEDIUM).
+        val nearYear = if (nearEntry.year >= 1975) nearEntry.year - 15 else nearEntry.year + 15
         val thirdEntry = sampleEntryExcept(nearEntry)
 
         val rounds = listOf(
@@ -246,7 +246,7 @@ class GameplayE2ETest {
             }
 
             assertTrue("playthrough should reach 3 points after $played round(s)", reachedThree)
-            assertTrue("final score should be at least 3", score >= 3)
+            assertEquals("playthrough should stop at exactly 3 points", 3, score)
         }
     }
 
