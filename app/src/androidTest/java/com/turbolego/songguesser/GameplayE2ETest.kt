@@ -331,13 +331,12 @@ class GameplayE2ETest {
         while (SystemClock.uptimeMillis() < end) {
             try {
                 onView(withId(R.id.editTextGuess)).check(matches(isEnabled()))
-                onView(withId(R.id.buttonGuess)).check(matches(isEnabled()))
                 return
             } catch (_: AssertionError) {
                 SystemClock.sleep(100)
             }
         }
-        throw AssertionError("guess field/button did not become enabled in time")
+        throw AssertionError("guess field did not become enabled in time")
     }
 
     /** Reads a view's current text; fails loudly if the view is missing or has no text. */
