@@ -90,6 +90,14 @@ class VfxOverlayView @JvmOverloads constructor(
 
     private val tick = Runnable { tickLoop() }
 
+    /** Fired once when the current animation (result or transition) returns to idle. */
+    var onAnimationEnd: (() -> Unit)? = null
+
+    /** True when no particles, rings, floating text or starburst are active. */
+    val isIdle: Boolean
+        get() = !running && particles.isEmpty() && rings.isEmpty() &&
+            floatingText == null && !starburst
+
     private fun tickLoop() {
         val now = SystemClock.uptimeMillis()
         val dt = if (lastFrame == 0L) 16f else ((now - lastFrame).coerceAtMost(64L)).toFloat()
@@ -101,6 +109,7 @@ class VfxOverlayView @JvmOverloads constructor(
         } else {
             running = false
             lastFrame = 0L
+            onAnimationEnd?.invoke()
         }
     }
 

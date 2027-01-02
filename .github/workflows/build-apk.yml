@@ -2,9 +2,9 @@ name: Build & Release
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -115,7 +115,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Run instrumented tests on emulator
-        uses: ReactiveAction/android-emulator-runner@main
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 34
           target: google_apis

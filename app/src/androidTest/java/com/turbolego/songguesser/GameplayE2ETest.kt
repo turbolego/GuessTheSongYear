@@ -5,6 +5,8 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import android.widget.TextView
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.onView
@@ -107,8 +109,8 @@ class GameplayE2ETest {
         val wrongYear = if (entry.year < 1990) 2025 else 1960
 
         ActivityScenario.launch<MainActivity>(forcedIntent(entry)).use {
-            val expectedScore = readText(R.id.textViewScore)
             waitForCountdown()
+            val expectedScore = readText(R.id.textViewScore)
 
             onView(withId(R.id.textViewScore)).check(matches(withText(expectedScore)))
 
@@ -136,8 +138,8 @@ class GameplayE2ETest {
         val entry = sampleEntry()
 
         ActivityScenario.launch<MainActivity>(forcedIntent(entry)).use {
-            val expectedScore = readText(R.id.textViewScore)
             waitForCountdown()
+            val expectedScore = readText(R.id.textViewScore)
 
             onView(withId(R.id.textViewScore)).check(matches(withText(expectedScore)))
 
@@ -220,15 +222,18 @@ class GameplayE2ETest {
 
             for (round in rounds) {
                 waitForCountdown()
+                awaitVfxIdle(scenario)
                 assertEquals(
                     "score should persist before round ${played + 1}",
                     score,
                     numberValue(readText(R.id.textViewScore))
                 )
 
+                val vfxEnd = armVfxEndListener(scenario)
                 onView(withId(R.id.editTextGuess)).perform(replaceText(round.guess.toString()))
                 closeSoftKeyboard()
                 onView(withId(R.id.buttonGuess)).perform(click())
+                awaitVfxEnd(vfxEnd)
 
                 val newScore = numberValue(readText(R.id.textViewScore))
                 if (round.isWrong) {
@@ -243,7 +248,7 @@ class GameplayE2ETest {
                 onView(withId(R.id.textViewHint)).check(
                     matches(withText(containsString(((round.entry.year / 10) * 10).toString())))
                 )
-                // the sakuga-style VFX overlay is part of the result/transition view
+                // the sakuga-style VFX overlay animates the result and returns to idle
                 onView(withId(R.id.vfxOverlay)).check(matches(isDisplayed()))
                 onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).check(matches(isDisplayed()))
 
@@ -280,12 +285,17 @@ class GameplayE2ETest {
             onView(withText(difficultyLabel)).perform(click())
             onView(withText(easyLabel)).perform(click())
 
+            val scoreBefore = numberValue(readText(R.id.textViewScore))
             onView(withId(R.id.editTextGuess)).perform(replaceText(guess.toString()))
             closeSoftKeyboard()
             onView(withId(R.id.buttonGuess)).perform(click())
 
-            val score = numberValue(readText(R.id.textViewScore))
-            assertEquals("EASY off-by-six should award 5 points, was $score", 5, score)
+            val scoreAfter = numberValue(readText(R.id.textViewScore))
+            assertEquals(
+                "EASY off-by-six should award a 5-point delta, was $scoreBefore -> $scoreAfter",
+                5,
+                scoreAfter - scoreBefore
+            )
             onView(withId(R.id.textViewFeedback)).check(matches(isDisplayed()))
             onView(withId(R.id.textViewHint)).check(matches(isDisplayed()))
         }
@@ -309,7 +319,8 @@ class GameplayE2ETest {
     }
 
     private fun numberValue(text: String): Int =
-        Regex("\\d+").find(text)!!.value.toInt()
+        Regex("\\d+").find(text)?.value?.toInt()
+            ?: throw AssertionError("Expected a number in score text but was: '$text'")
 
     private fun waitForCountdown(timeoutMs: Long = 10_000) {
         // Poll instead of a fixed sleep: forced-video loads can delay the start.
@@ -325,15 +336,47 @@ class GameplayE2ETest {
         throw AssertionError("guess field did not become enabled in time")
     }
 
-    /** Reads a view's current text (Espresso assertions can't return values). */
+    /** Reads a view's current text; fails loudly if the view is missing or has no text. */
     private fun readText(id: Int): String {
-        var value = ""
+        var value: String? = null
         onView(withId(id)).check(object : ViewAssertion {
             override fun check(view: View?, noViewFound: NoMatchingViewException?) {
-                if (noViewFound != null || view == null) return
-                value = (view as? TextView)?.text?.toString().orEmpty()
+                if (noViewFound != null) throw noViewFound
+                val textView = view as? TextView
+                    ?: throw AssertionError("View 0x${id.toString(16)} is not a TextView")
+                value = textView.text?.toString()
+                    ?: throw AssertionError("View 0x${id.toString(16)} has no text")
             }
         })
-        return value
+        return value ?: throw AssertionError("View 0x${id.toString(16)} returned no text")
+    }
+
+    /** Waits until the VFX overlay has no running animation, so a stale transition can't satisfy a new assertion. */
+    private fun awaitVfxIdle(scenario: ActivityScenario<MainActivity>, timeoutMs: Long = 5_000) {
+        val end = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < end) {
+            var idle = false
+            scenario.onActivity { a: MainActivity ->
+                idle = a.findViewById<VfxOverlayView>(R.id.vfxOverlay).isIdle
+            }
+            if (idle) return
+            SystemClock.sleep(50)
+        }
+        throw AssertionError("VFX overlay did not become idle in time")
+    }
+
+    /** Arms the overlay's animation-end signal; returns a latch to await after the action. */
+    private fun armVfxEndListener(scenario: ActivityScenario<MainActivity>): CountDownLatch {
+        val end = CountDownLatch(1)
+        scenario.onActivity { a: MainActivity ->
+            a.findViewById<VfxOverlayView>(R.id.vfxOverlay).onAnimationEnd = { end.countDown() }
+        }
+        return end
+    }
+
+    private fun awaitVfxEnd(end: CountDownLatch, timeoutMs: Long = 5_000) {
+        if (!end.await(timeoutMs, TimeUnit.MILLISECONDS)) {
+            throw AssertionError("VFX animation did not complete within ${timeoutMs}ms")
+        }
     }
 }
