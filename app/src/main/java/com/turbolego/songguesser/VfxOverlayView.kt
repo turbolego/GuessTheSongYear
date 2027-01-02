@@ -41,6 +41,14 @@ class VfxOverlayView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         textSize = 58f
     }
+    private val starburstPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+        strokeCap = Paint.Cap.ROUND
+    }
+    private var starburst = false
+    private var starburstStart = 0L
+    private val starburstSpokes = 18
 
     private class Particle {
         var x: Float
@@ -129,6 +137,8 @@ class VfxOverlayView @JvmOverloads constructor(
         }
         textStart = SystemClock.uptimeMillis()
         textLife = 1100f
+        starburst = true
+        starburstStart = SystemClock.uptimeMillis()
         start()
     }
 
@@ -166,6 +176,7 @@ class VfxOverlayView @JvmOverloads constructor(
         particles.clear()
         rings.clear()
         floatingText = null
+        starburst = false
         invalidate()
     }
 
@@ -218,16 +229,46 @@ class VfxOverlayView @JvmOverloads constructor(
             canvas.drawCircle(p.x, p.y, size, particlePaint)
         }
 
+        if (starburst) {
+            val progress = ((now - starburstStart) / 700f).coerceIn(0f, 1f)
+            if (progress >= 1f) {
+                starburst = false
+            } else {
+                val cx = width / 2f
+                val cy = height * 0.72f
+                starburstPaint.color = withAlpha(Color.WHITE, (1f - progress) * 0.9f)
+                starburstPaint.strokeWidth = 4f * (1f - progress) + 1f
+                for (i in 0 until starburstSpokes) {
+                    val angle = i * 2f * Math.PI.toFloat() / starburstSpokes
+                    val len = (140f + (i % 3) * 90f) * (1f - progress * 0.4f)
+                    canvas.drawLine(
+                        cx, cy,
+                        cx + cos(angle.toDouble()).toFloat() * len,
+                        cy + sin(angle.toDouble()).toFloat() * len,
+                        starburstPaint
+                    )
+                }
+            }
+        }
+
         floatingText?.let { text ->
             val elapsed = now - textStart
             val progress = (elapsed / textLife).coerceIn(0f, 1f)
             if (progress < 1f) {
                 val y = height * 0.72f - progress * 170f
                 val alpha = if (progress < 0.15f) progress / 0.15f else 1f - (progress - 0.15f) / 0.85f
-                textOutline.color = withAlpha(Color.BLACK, alpha)
-                textFill.color = withAlpha(Color.parseColor("#e8a020"), alpha)
                 textOutline.textSize = 76f
                 textFill.textSize = 64f
+                // afterimages: translucent copies offset from the main float
+                val afterimages = listOf(-10f to -8f, 10f to 8f, -18f to -14f, 18f to 14f)
+                for ((dx, dy) in afterimages) {
+                    textOutline.color = withAlpha(Color.BLACK, alpha * 0.35f)
+                    textFill.color = withAlpha(Color.parseColor("#e8a020"), alpha * 0.35f)
+                    canvas.drawText(text, width / 2f + dx, y + dy, textOutline)
+                    canvas.drawText(text, width / 2f + dx, y + dy, textFill)
+                }
+                textOutline.color = withAlpha(Color.BLACK, alpha)
+                textFill.color = withAlpha(Color.parseColor("#e8a020"), alpha)
                 canvas.drawText(text, width / 2f, y, textOutline)
                 canvas.drawText(text, width / 2f, y, textFill)
             }

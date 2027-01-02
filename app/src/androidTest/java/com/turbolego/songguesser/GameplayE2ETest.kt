@@ -234,6 +234,8 @@ class GameplayE2ETest {
                 onView(withId(R.id.textViewHint)).check(
                     matches(withText(containsString(((round.entry.year / 10) * 10).toString())))
                 )
+                // the sakuga-style VFX overlay is part of the result/transition view
+                onView(withId(R.id.vfxOverlay)).check(matches(isDisplayed()))
                 onView(withId(R.id.buttonNextVideo)).perform(scrollTo()).check(matches(isDisplayed()))
 
                 score = newScore
