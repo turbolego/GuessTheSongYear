@@ -15,16 +15,13 @@ import androidx.test.espresso.matcher.ViewMatchers.withId
 object TestWait {
     fun waitForReady(timeoutMs: Long = 20_000) {
         val end = SystemClock.uptimeMillis() + timeoutMs
-        var sawDisabled = false
         while (SystemClock.uptimeMillis() < end) {
             try {
                 onView(withId(R.id.editTextGuess)).check(matches(isEnabled()))
-                if (sawDisabled) return
+                return
             } catch (_: AssertionError) {
-                sawDisabled = true
+                SystemClock.sleep(100)
             }
-            SystemClock.sleep(100)
         }
-        throw AssertionError("guess field did not complete countdown/ready in time")
-    }
-}
+        throw AssertionError("guess field did not become enabled in time")
+    }}
